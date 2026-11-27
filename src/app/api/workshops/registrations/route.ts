@@ -134,7 +134,10 @@ export async function POST(req: NextRequest) {
       provider_txn_id: created.providerTxnId,
       amount: Number(registration.amount),
       status: 'CREATED',
-      response: { redirectUrl: created.redirectUrl },
+      response: {
+        redirectUrl: created.redirectUrl,
+        ...(created.checkoutForm ? { checkoutForm: created.checkoutForm } : {}),
+      },
     });
     if (transactionError) throw new Error(transactionError.message);
 

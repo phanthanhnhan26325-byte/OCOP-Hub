@@ -19,6 +19,8 @@ cp .env.example .env.local
 # PAYMENT_WEBHOOK_SECRET: chuỗi ngẫu nhiên dài
 ```
 
+Để tạo form checkout SePay ở môi trường thử nghiệm, cấu hình `PAYMENT_PROVIDER=sepay`, `SEPAY_ENV=sandbox`, `SEPAY_MERCHANT_ID` và `SEPAY_SECRET_KEY` trong `.env.local`. Không đưa Secret Key lên client hoặc commit vào Git. Luồng hiện mới tạo form và chuyển khách sang SePay; cần hoàn tất xác thực IPN trước khi coi giao dịch là đã thanh toán hoặc bật production.
+
 2. **Database**
 
 Áp dụng các migration trong `supabase/migrations/` theo thứ tự:
