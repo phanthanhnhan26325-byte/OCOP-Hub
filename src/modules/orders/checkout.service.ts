@@ -61,7 +61,7 @@ export async function ensurePayment(input: {
       customer_id: input.customerId,
       amount: input.amount,
       status: 'PENDING',
-      provider: input.provider ?? 'mock',
+      provider: input.provider ?? env.PAYMENT_PROVIDER,
       expires_at: expiresAt,
     })
     .select('id, status, amount, provider')
@@ -123,15 +123,21 @@ export async function checkout(input: z.infer<typeof checkoutInputSchema>): Prom
     returnUrl: `${env.APP_URL}/payment/result?paymentId=${payment.id}`,
   });
 
-  await supabase.from('payment_transactions').insert({
+  const { error: transactionError } = await supabase.from('payment_transactions').insert({
     payment_id: payment.id,
     type: 'PAYMENT',
     provider: provider.name,
     provider_txn_id: created.providerTxnId,
     amount: Number(total),
     status: 'CREATED',
-    response: { redirectUrl: created.redirectUrl },
+    response: {
+      redirectUrl: created.redirectUrl,
+      ...(created.checkoutForm ? { checkoutForm: created.checkoutForm } : {}),
+    },
   });
+  if (transactionError) {
+    throw new AppError('PAYMENT_TRANSACTION_CREATE_FAILED', transactionError.message, 500);
+  }
 
   return {
     orderId,

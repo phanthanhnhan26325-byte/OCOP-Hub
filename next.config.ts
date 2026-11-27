@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Ứng dụng dùng auth cookie theo request → tắt cacheComponents để dùng route segment config `dynamic`
   cacheComponents: false,
+  experimental: {
+    agentUpgrade: false,
+  },
   turbopack: {
     rules: {
       "*.css": {
