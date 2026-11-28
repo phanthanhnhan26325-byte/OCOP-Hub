@@ -11,8 +11,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-be-vietnam-pro);
-  --font-serif: var(--font-playfair-display);
+  --font-sans: "Segoe UI", Arial, sans-serif;
+  --font-serif: "Segoe UI", Arial, sans-serif;
 }
 
 html {
@@ -22,7 +22,7 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-be-vietnam-pro), system-ui, sans-serif;
+  font-family: "Segoe UI", Arial, sans-serif;
   min-height: 100vh;
 }
 
@@ -32,7 +32,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: var(--font-playfair-display), Georgia, serif;
+  font-family: "Segoe UI", Arial, sans-serif;
 }
 
 img {

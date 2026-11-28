@@ -119,7 +119,7 @@ export async function POST(req: NextRequest) {
 
     const { getProvider } = await import('@/modules/payments/providers');
     const { env } = await import('@/lib/env');
-    const provider = getProvider(payment.provider ?? 'mock');
+    const provider = getProvider(payment.provider ?? 'sepay');
     const created = await provider.create({
       paymentId: payment.id,
       amount: Number(registration.amount),

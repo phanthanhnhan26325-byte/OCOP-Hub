@@ -32,7 +32,7 @@ function setup(options = {}) {
       };
     },
   };
-  const module = { exports: {} };
+  const testModule = { exports: {} };
   const modules = {
     'next/server': { NextResponse: { json: (body, init) => Response.json(body, init) } },
     zod: require('zod'),
@@ -43,14 +43,14 @@ function setup(options = {}) {
     '@/lib/supabase/server': { supabaseServer: async () => ({ from: () => read }) },
     '@/lib/supabase/admin': { supabaseAdmin: () => { calls.privilegedClients++; return admin; } },
   };
-  vm.runInNewContext(compiled, { module, exports: module.exports, require: name => {
+  vm.runInNewContext(compiled, { module: testModule, exports: testModule.exports, require: name => {
     if (!(name in modules)) throw new Error(`Unexpected import: ${name}`);
     return modules[name];
   }, console: { error() {} } });
   return {
     calls,
     async patch(body = { toStatus: 'ACCEPTED' }) {
-      return module.exports.PATCH({ json: async () => body }, { params: Promise.resolve({ id: orderId }) });
+      return testModule.exports.PATCH({ json: async () => body }, { params: Promise.resolve({ id: orderId }) });
     },
   };
 }

@@ -7,7 +7,7 @@ Nền tảng thương mại điện tử đa nhà bán (multi-vendor) cho sản 
 - **Frontend/Backend:** Next.js (App Router) + TypeScript + Tailwind CSS
 - **Database:** PostgreSQL (Supabase) + Row Level Security
 - **Auth:** Supabase Auth (cookie-based SSR)
-- **Payment:** Module abstraction (`PaymentProvider`) — hiện chỉ cấu hình mock sandbox; chưa kết nối cổng thanh toán thật
+- **Payment:** SePay Payment Gateway (sandbox/production)
 
 ## Setup
 
@@ -16,7 +16,7 @@ Nền tảng thương mại điện tử đa nhà bán (multi-vendor) cho sản 
 ```bash
 cp .env.example .env.local
 # điền NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
-# PAYMENT_WEBHOOK_SECRET: chuỗi ngẫu nhiên dài
+# SEPAY_MERCHANT_ID và SEPAY_SECRET_KEY: lấy từ cấu hình cổng thanh toán SePay
 ```
 
 Để tạo form checkout SePay ở môi trường thử nghiệm, cấu hình `PAYMENT_PROVIDER=sepay`, `SEPAY_ENV=sandbox`, `SEPAY_MERCHANT_ID` và `SEPAY_SECRET_KEY` trong `.env.local`. Không đưa Secret Key lên client hoặc commit vào Git. Luồng hiện mới tạo form và chuyển khách sang SePay; cần hoàn tất xác thực IPN trước khi coi giao dịch là đã thanh toán hoặc bật production.
@@ -104,7 +104,7 @@ Giải phóng hold hết hạn + retry sync `PENDING_SYNC`.
 ## Cấu trúc
 
 ```
-src/app          — route groups: customer (mặc định), /partner, /admin, /pay/mock
+src/app          — route groups: customer (mặc định), /partner, /admin, /pay/sepay
 src/modules      — nghiệp vụ: auth, orders, payments, ...
 src/lib         — env, supabase clients, rbac, errors
 src/components   — UI theo khu vực

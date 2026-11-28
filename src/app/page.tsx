@@ -70,7 +70,7 @@ export default async function HomePage() {
               </div>
 
               <div className="space-y-4">
-                <h1 className="font-serif text-[clamp(2rem,4.5vw,3.75rem)] font-semibold leading-[1.25] tracking-normal text-[#1d4d38]">
+                <h1 className="font-sans text-[clamp(2rem,4.5vw,3.75rem)] font-semibold leading-[1.25] tracking-normal text-[#1d4d38]">
                   Mang tinh hoa
                   <span className="block text-[#0e5740]">địa phương đến</span>
                   <span className="block text-[#1d4d38]">gần bạn.</span>
@@ -130,7 +130,7 @@ export default async function HomePage() {
         <div className="mb-6 flex items-center justify-between gap-4">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[#2f5c3a]">GIAN HÀNG ĐỊA PHƯƠNG</p>
-            <h2 className="mt-2 font-[Georgia,serif] text-4xl leading-none tracking-[-0.05em] text-[#1d4d38] md:text-5xl">
+            <h2 className="mt-2 font-sans text-4xl leading-none tracking-normal text-[#1d4d38] md:text-5xl">
               Sản vật được yêu thích
             </h2>
           </div>
@@ -184,7 +184,7 @@ export default async function HomePage() {
 
           <div className="flex flex-col justify-center">
             <p className="text-sm font-semibold uppercase tracking-[0.28em] text-[#d8f1df]">TRẢI NGHIỆM BỀN VỮNG</p>
-            <h2 className="mt-4 font-[Georgia,serif] text-5xl leading-[0.95] tracking-[-0.06em] md:text-6xl">
+            <h2 className="mt-4 font-sans text-5xl leading-[0.95] tracking-normal md:text-6xl">
               Tự tay chạm
               <span className="block">vào một câu</span>
               <span className="block">chuyện nghề.</span>
@@ -216,7 +216,7 @@ export default async function HomePage() {
         <div className="mb-8 flex items-center justify-between gap-4">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[#2f5c3a]">Khách hàng nói gì</p>
-            <h2 className="mt-2 font-[Georgia,serif] text-4xl leading-none tracking-[-0.04em] text-[#1d4d38] md:text-5xl">
+            <h2 className="mt-2 font-sans text-4xl leading-none tracking-normal text-[#1d4d38] md:text-5xl">
               Đánh giá từ cộng đồng
             </h2>
           </div>
