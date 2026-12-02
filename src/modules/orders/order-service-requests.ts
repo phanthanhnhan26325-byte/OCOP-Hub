@@ -15,6 +15,7 @@ export interface OrderServiceRequest {
   partner_response: string | null;
   refund_amount: number | string;
   refund_status: 'NOT_REQUIRED' | 'RESERVED' | 'PENDING' | 'COMPLETED' | 'FAILED';
+  refund_details_submitted_at?: string | null;
   created_at: string;
   return_received_at?: string | null;
 }

@@ -56,7 +56,7 @@ export default async function ProfilePage({
     readProfile(),
     supabase
       .from('orders')
-      .select('id, code, status, total, placed_at, shipping_address, orders_child:orders!parent_order_id(id, code, status, total, partner_id, order_shipments(delivered_at), partner_profiles(business_name), order_items(id, product_id, product_name, product_image, qty, unit_price, line_total, products(slug)), order_status_history(to_status, created_at, reason), order_service_requests(id, order_id, request_type, status, reason, evidence_path, contact_phone, partner_response, refund_amount, refund_status, created_at))')
+      .select('id, code, status, total, placed_at, shipping_address, orders_child:orders!parent_order_id(id, code, status, total, partner_id, order_shipments(delivered_at), partner_profiles(business_name), order_items(id, product_id, product_name, product_image, qty, unit_price, line_total, products(slug)), order_status_history(to_status, created_at, reason), order_service_requests(id, order_id, request_type, status, reason, evidence_path, contact_phone, partner_response, refund_amount, refund_status, refund_details_submitted_at, created_at))')
       .eq('customer_id', user.id)
       .eq('order_level', 'PARENT')
       .order('placed_at', { ascending: false }),

@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { formatDate, formatVnd } from '@/lib/money';
 import { RefundForm } from '@/components/admin/RefundForm';
 import { OrderServiceRefundQueue } from '@/components/admin/OrderServiceRefundQueue';
+import { supabaseAdmin } from '@/lib/supabase/admin';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,13 @@ export default async function AdminRefundsPage() {
   if (requestsError) throw new Error(requestsError.message);
 
   const requestRows = pendingRequests ?? [];
+  const { data: refundDetailRows, error: refundDetailsError } = requestRows.length
+    ? await supabaseAdmin()
+      .from('order_refund_details')
+      .select('request_id, bank_name, account_holder, account_number, contact_phone')
+      .in('request_id', requestRows.map(request => request.id))
+    : { data: [], error: null };
+  if (refundDetailsError) throw new Error(refundDetailsError.message);
   const paymentIds = [...new Set(requestRows.flatMap(request => request.payment_id ? [request.payment_id] : []))];
   const orderIds = [...new Set(requestRows.map(request => request.order_id))];
   const partnerIds = [...new Set(requestRows.map(request => request.partner_id))];
@@ -47,6 +55,12 @@ export default async function AdminRefundsPage() {
   const paymentById = new Map((requestPayments ?? []).map(payment => [payment.id, payment]));
   const orderById = new Map((requestOrders ?? []).map(order => [order.id, order]));
   const partnerById = new Map((requestPartners ?? []).map(partner => [partner.user_id, partner]));
+  const refundDetailsByRequest = new Map((refundDetailRows ?? []).map(details => [details.request_id, {
+    bankName: details.bank_name,
+    accountHolder: details.account_holder,
+    accountNumber: details.account_number,
+    contactPhone: details.contact_phone,
+  }]));
   const refundQueue = requestRows.map(request => ({
     id: request.id,
     orderCode: orderById.get(request.order_id)?.code ?? request.order_id,
@@ -61,6 +75,7 @@ export default async function AdminRefundsPage() {
     paymentStatus: paymentById.get(request.payment_id ?? '')?.status ?? 'UNKNOWN',
     syncStatus: paymentById.get(request.payment_id ?? '')?.business_sync_status ?? 'UNKNOWN',
     createdAt: request.created_at,
+    refundDetails: refundDetailsByRequest.get(request.id) ?? null,
   }));
 
   return (

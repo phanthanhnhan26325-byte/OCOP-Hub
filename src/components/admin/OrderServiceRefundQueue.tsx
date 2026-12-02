@@ -15,6 +15,12 @@ interface PendingOrderRefund {
   paymentStatus: string;
   syncStatus: string;
   createdAt: string;
+  refundDetails: {
+    bankName: string;
+    accountHolder: string;
+    accountNumber: string;
+    contactPhone: string;
+  } | null;
 }
 
 export function OrderServiceRefundQueue({ requests }: { requests: PendingOrderRefund[] }) {
@@ -53,7 +59,9 @@ export function OrderServiceRefundQueue({ requests }: { requests: PendingOrderRe
       {message && <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</p>}
       <div className="mt-4 space-y-3">
         {requests.map(request => {
-          const canRecord = ['PAID', 'PARTIALLY_REFUNDED'].includes(request.paymentStatus) && request.syncStatus === 'SYNCED';
+          const canRecord = Boolean(request.refundDetails)
+            && ['PAID', 'PARTIALLY_REFUNDED'].includes(request.paymentStatus)
+            && request.syncStatus === 'SYNCED';
           const requestLabel = request.requestType === 'RETURN'
             ? 'Trả hàng'
             : request.source === 'PARTNER_REJECTION'
@@ -66,6 +74,16 @@ export function OrderServiceRefundQueue({ requests }: { requests: PendingOrderRe
                 <p className="font-semibold text-amber-800">{formatVnd(request.refundAmount)}</p>
               </div>
               <p className="mt-2 text-sm text-slate-600">{request.reason}</p>
+              {request.refundDetails ? (
+                <dl className="mt-3 grid gap-2 rounded-lg bg-slate-50 p-3 text-sm sm:grid-cols-2">
+                  <div><dt className="text-xs text-slate-500">Ngân hàng</dt><dd className="font-medium">{request.refundDetails.bankName}</dd></div>
+                  <div><dt className="text-xs text-slate-500">Chủ tài khoản</dt><dd className="font-medium">{request.refundDetails.accountHolder}</dd></div>
+                  <div><dt className="text-xs text-slate-500">Số tài khoản</dt><dd className="font-medium">{request.refundDetails.accountNumber}</dd></div>
+                  <div><dt className="text-xs text-slate-500">Số điện thoại liên hệ</dt><dd className="font-medium">{request.refundDetails.contactPhone}</dd></div>
+                </dl>
+              ) : (
+                <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Đang chờ khách hàng cung cấp thông tin tài khoản nhận hoàn tiền.</p>
+              )}
               <p className="mt-1 text-xs text-slate-500">Thanh toán: {request.paymentStatus} · Đối soát: {request.syncStatus} · {formatDate(request.createdAt)}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <input value={references[request.id] ?? ''} onChange={event => setReferences(value => ({ ...value, [request.id]: event.target.value }))}
@@ -77,7 +95,7 @@ export function OrderServiceRefundQueue({ requests }: { requests: PendingOrderRe
                   {pending ? 'Đang ghi nhận...' : 'Đã chuyển tiền, ghi nhận'}
                 </button>
               </div>
-              {!canRecord && <p className="mt-2 text-xs text-amber-800">Chỉ có thể ghi nhận khi thanh toán đã thành công và được đối soát.</p>}
+              {!canRecord && request.refundDetails && <p className="mt-2 text-xs text-amber-800">Chỉ có thể ghi nhận khi thanh toán đã thành công và được đối soát.</p>}
             </article>
           );
         })}

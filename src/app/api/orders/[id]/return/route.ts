@@ -9,6 +9,9 @@ const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const bodySchema = z.object({
   reason: z.string().trim().min(3).max(1000),
   contactPhone: z.string().trim().min(8).max(24).regex(/^[0-9+(). -]+$/),
+  bankName: z.string().trim().min(2).max(120),
+  accountHolder: z.string().trim().min(2).max(120),
+  accountNumber: z.string().trim().regex(/^[0-9 -]{4,34}$/),
 });
 
 function isSupportedImage(bytes: Uint8Array, contentType: string) {
@@ -37,6 +40,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const parsed = bodySchema.safeParse({
       reason: formData.get('reason'),
       contactPhone: formData.get('contactPhone'),
+      bankName: formData.get('bankName'),
+      accountHolder: formData.get('accountHolder'),
+      accountNumber: formData.get('accountNumber'),
     });
     if (!parsed.success) {
       return NextResponse.json({ error: { code: 'VALIDATION', message: parsed.error.issues.map(issue => issue.message).join('; ') } }, { status: 400 });
@@ -59,13 +65,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       .upload(uploadedPath, bytes, { contentType: image.type, upsert: false });
     if (uploadError) throw new Error(`Không thể tải ảnh yêu cầu trả hàng: ${uploadError.message}`);
 
-    const { data, error } = await admin.rpc('customer_update_order', {
+    const { data, error } = await admin.rpc('customer_update_order_with_refund_details', {
       p_customer: user.id,
       p_order: id,
       p_action: 'REQUEST_RETURN',
       p_reason: parsed.data.reason,
       p_evidence_path: uploadedPath,
       p_contact_phone: parsed.data.contactPhone,
+      p_bank_name: parsed.data.bankName,
+      p_account_holder: parsed.data.accountHolder,
+      p_account_number: parsed.data.accountNumber,
     });
     if (error) throw new Error(error.message);
     return NextResponse.json(data, { status: 201 });

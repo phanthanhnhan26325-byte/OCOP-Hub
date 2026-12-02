@@ -19,6 +19,39 @@ function refundMessage(request: OrderServiceRequest) {
   return 'Đơn hàng chưa ghi nhận khoản thanh toán cần hoàn.';
 }
 
+function RefundBankFields({
+  bankName,
+  accountHolder,
+  accountNumber,
+  onBankNameChange,
+  onAccountHolderChange,
+  onAccountNumberChange,
+}: {
+  bankName: string;
+  accountHolder: string;
+  accountNumber: string;
+  onBankNameChange: (value: string) => void;
+  onAccountHolderChange: (value: string) => void;
+  onAccountNumberChange: (value: string) => void;
+}) {
+  return (
+    <>
+      <label className="block text-sm">Ngân hàng *
+        <input required minLength={2} maxLength={120} value={bankName} onChange={event => onBankNameChange(event.target.value)}
+          className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2" />
+      </label>
+      <label className="block text-sm">Tên chủ tài khoản *
+        <input required minLength={2} maxLength={120} autoComplete="name" value={accountHolder} onChange={event => onAccountHolderChange(event.target.value)}
+          className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2" />
+      </label>
+      <label className="block text-sm">Số tài khoản *
+        <input required minLength={4} maxLength={34} inputMode="numeric" value={accountNumber} onChange={event => onAccountNumberChange(event.target.value)}
+          className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2" />
+      </label>
+    </>
+  );
+}
+
 export function CustomerOrderActions({
   orderId,
   status,
@@ -33,10 +66,15 @@ export function CustomerOrderActions({
   canRequestReturn: boolean;
 }) {
   const [currentStatus, setCurrentStatus] = useState(status);
+  const [showCancelForm, setShowCancelForm] = useState(false);
   const [showReturnForm, setShowReturnForm] = useState(false);
   const [reason, setReason] = useState('');
   const [contactPhone, setContactPhone] = useState(phone);
+  const [bankName, setBankName] = useState('');
+  const [accountHolder, setAccountHolder] = useState('');
+  const [accountNumber, setAccountNumber] = useState('');
   const [image, setImage] = useState<File | null>(null);
+  const [refundDetailsSubmitted, setRefundDetailsSubmitted] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -49,8 +87,7 @@ export function CustomerOrderActions({
   const hasOpenReturn = latestReturn && ['REQUESTED', 'APPROVED', 'RETURN_SENT'].includes(latestReturn.status);
   const canCancel = !terminalStatuses.includes(currentStatus) && currentStatus !== 'DELIVERED';
 
-  async function sendAction(action: 'COMPLETE' | 'CANCEL' | 'RETURN_SENT') {
-    if (action === 'CANCEL' && !window.confirm('Bạn có chắc muốn hủy phần đơn này không?')) return;
+  async function sendAction(action: 'COMPLETE' | 'RETURN_SENT') {
     setError(null);
     setMessage(null);
     try {
@@ -72,13 +109,44 @@ export function CustomerOrderActions({
       setCurrentStatus(data.status ?? currentStatus);
       setMessage(action === 'COMPLETE'
         ? 'Bạn đã xác nhận hoàn thành đơn hàng.'
-        : action === 'CANCEL'
-          ? 'Đơn hàng đã được hủy. Nếu đã thanh toán, khoản hoàn sẽ được đưa vào danh sách chờ xử lý.'
-          : 'Đã báo cho doanh nghiệp rằng bạn gửi trả hàng.');
+        : 'Đã báo cho doanh nghiệp rằng bạn gửi trả hàng.');
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Không thể kết nối máy chủ.');
     }
+  }
+
+  function submitCancellation(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    startTransition(async () => {
+      setError(null);
+      setMessage(null);
+      try {
+        const response = await fetch(`/api/orders/${orderId}/actions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'CANCEL',
+            bankName,
+            accountHolder,
+            accountNumber,
+            contactPhone,
+          }),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.error?.message ?? 'Không thể hủy đơn hàng.');
+        if (!data?.ok) throw new Error('Chưa xác nhận được thao tác. Vui lòng tải lại trang.');
+        setCurrentStatus(data.status ?? 'CANCELLED');
+        setShowCancelForm(false);
+        setRefundDetailsSubmitted(data.refundStatus === 'PENDING' || data.refundStatus === 'RESERVED');
+        setMessage(data.refundStatus === 'PENDING' || data.refundStatus === 'RESERVED'
+          ? 'Đơn hàng đã được hủy. Thông tin nhận hoàn tiền đã gửi cho quản trị viên.'
+          : 'Đơn hàng đã được hủy; không có khoản thanh toán cần hoàn.');
+        router.refresh();
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Không thể kết nối máy chủ.');
+      }
+    });
   }
 
   function submitReturn(event: React.FormEvent<HTMLFormElement>) {
@@ -93,6 +161,9 @@ export function CustomerOrderActions({
       const formData = new FormData();
       formData.set('reason', reason);
       formData.set('contactPhone', contactPhone);
+      formData.set('bankName', bankName);
+      formData.set('accountHolder', accountHolder);
+      formData.set('accountNumber', accountNumber);
       formData.set('image', image);
       try {
         const response = await fetch(`/api/orders/${orderId}/return`, { method: 'POST', body: formData });
@@ -102,7 +173,38 @@ export function CustomerOrderActions({
         setShowReturnForm(false);
         setReason('');
         setImage(null);
+        setRefundDetailsSubmitted(true);
         setMessage('Đã gửi yêu cầu trả hàng cho doanh nghiệp.');
+        router.refresh();
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Không thể kết nối máy chủ.');
+      }
+    });
+  }
+
+  function submitRejectionRefundDetails(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!cancellation) return;
+    startTransition(async () => {
+      setError(null);
+      setMessage(null);
+      try {
+        const response = await fetch(`/api/orders/${orderId}/refund-details`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            requestId: cancellation.id,
+            bankName,
+            accountHolder,
+            accountNumber,
+            contactPhone,
+          }),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.error?.message ?? 'Không thể gửi thông tin nhận hoàn tiền.');
+        if (!data?.ok) throw new Error('Chưa xác nhận được thông tin đã gửi.');
+        setRefundDetailsSubmitted(true);
+        setMessage('Đã gửi thông tin nhận hoàn tiền cho quản trị viên.');
         router.refresh();
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : 'Không thể kết nối máy chủ.');
@@ -124,6 +226,25 @@ export function CustomerOrderActions({
           </p>
           <p className="mt-1">Lý do: {cancellation.reason}</p>
           <p className="mt-1">{refundMessage(cancellation)}</p>
+          {['PENDING', 'RESERVED'].includes(cancellation.refund_status)
+            && !cancellation.refund_details_submitted_at
+            && !refundDetailsSubmitted && (
+              <form onSubmit={submitRejectionRefundDetails} className="mt-3 space-y-3 rounded-lg border border-amber-200 bg-white p-3">
+                <p className="font-medium">Nhập thông tin nhận hoàn tiền để quản trị viên xử lý.</p>
+                <RefundBankFields bankName={bankName} accountHolder={accountHolder} accountNumber={accountNumber}
+                  onBankNameChange={setBankName} onAccountHolderChange={setAccountHolder} onAccountNumberChange={setAccountNumber} />
+                <label className="block">Số điện thoại liên hệ *
+                  <input required type="tel" value={contactPhone} onChange={event => setContactPhone(event.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2" />
+                </label>
+                <button type="submit" disabled={pending} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+                  {pending ? 'Đang gửi...' : 'Gửi thông tin nhận hoàn'}
+                </button>
+              </form>
+            )}
+          {['PENDING', 'RESERVED'].includes(cancellation.refund_status)
+            && (cancellation.refund_details_submitted_at || refundDetailsSubmitted)
+            && <p className="mt-2 text-emerald-800">Đã cung cấp thông tin nhận hoàn tiền cho quản trị viên.</p>}
         </div>
       )}
 
@@ -165,10 +286,29 @@ export function CustomerOrderActions({
       )}
 
       {canCancel && !cancellation && (
-        <button type="button" disabled={pending} onClick={() => startTransition(async () => { await sendAction('CANCEL'); })}
+        <button type="button" disabled={pending} onClick={() => setShowCancelForm(value => !value)}
           className="rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 disabled:opacity-50">
           Hủy đơn hàng
         </button>
+      )}
+
+      {showCancelForm && canCancel && !cancellation && (
+        <form onSubmit={submitCancellation} className="space-y-3 rounded-lg border border-red-200 bg-white p-3">
+          <p className="text-sm text-slate-600">Nhập thông tin tài khoản để quản trị viên hoàn tiền nếu đơn đã được thanh toán.</p>
+          <RefundBankFields bankName={bankName} accountHolder={accountHolder} accountNumber={accountNumber}
+            onBankNameChange={setBankName} onAccountHolderChange={setAccountHolder} onAccountNumberChange={setAccountNumber} />
+          <label className="block text-sm">Số điện thoại liên hệ *
+            <input required type="tel" value={contactPhone} onChange={event => setContactPhone(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2" />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={pending} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+              {pending ? 'Đang gửi...' : 'Xác nhận hủy đơn'}
+            </button>
+            <button type="button" disabled={pending} onClick={() => setShowCancelForm(false)}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm">Đóng</button>
+          </div>
+        </form>
       )}
 
       {canRequestReturn && showReturnForm && (
@@ -181,6 +321,8 @@ export function CustomerOrderActions({
             <input required type="tel" value={contactPhone} onChange={event => setContactPhone(event.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2" />
           </label>
+          <RefundBankFields bankName={bankName} accountHolder={accountHolder} accountNumber={accountNumber}
+            onBankNameChange={setBankName} onAccountHolderChange={setAccountHolder} onAccountNumberChange={setAccountNumber} />
           <label className="block text-sm">Ảnh tình trạng sản phẩm (JPG/PNG, tối đa 5 MB) *
             <input required type="file" accept="image/jpeg,image/png" disabled={pending}
               onChange={event => setImage(event.target.files?.[0] ?? null)}

@@ -717,7 +717,7 @@ export function ProfileWorkspace({
                   </div>
                 )}
                 <CustomerOrderActions
-                  key={`${child.id}:${child.status}:${child.order_service_requests.map((request) => `${request.id}-${request.status}-${request.refund_status}`).join(',')}`}
+                  key={`${child.id}:${child.status}:${child.order_service_requests.map((request) => `${request.id}-${request.status}-${request.refund_status}-${request.refund_details_submitted_at ?? ''}`).join(',')}`}
                   orderId={child.id}
                   status={child.status}
                   phone={typeof selectedOrder.shipping_address.phone === 'string' ? selectedOrder.shipping_address.phone : ''}

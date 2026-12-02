@@ -19,7 +19,7 @@ export default async function OrdersPage() {
   const supabase = await supabaseServer();
   const { data: parents, error } = await supabase
     .from('orders')
-    .select('id, code, status, total, placed_at, orders_child:orders!parent_order_id(id, code, status, total, subtotal, shipping_fee, partner_id, shipping_address, order_shipments(delivered_at), order_status_history(to_status, created_at), partner_profiles(business_name), order_items(id, product_id, product_name, qty, unit_price, products(slug)), order_service_requests(id, order_id, request_type, status, reason, evidence_path, contact_phone, partner_response, refund_amount, refund_status, created_at))')
+    .select('id, code, status, total, placed_at, orders_child:orders!parent_order_id(id, code, status, total, subtotal, shipping_fee, partner_id, shipping_address, order_shipments(delivered_at), order_status_history(to_status, created_at), partner_profiles(business_name), order_items(id, product_id, product_name, qty, unit_price, products(slug)), order_service_requests(id, order_id, request_type, status, reason, evidence_path, contact_phone, partner_response, refund_amount, refund_status, refund_details_submitted_at, created_at))')
     .eq('customer_id', user.id)
     .eq('order_level', 'PARENT')
     .order('placed_at', { ascending: false });
@@ -108,7 +108,7 @@ export default async function OrdersPage() {
                           <span>Thành tiền: <b>{formatVnd(c.total)}</b></span>
                         </div>
                         <CustomerOrderActions
-                          key={`${c.id}:${c.status}:${(c.order_service_requests ?? []).map((request: { id: string; status: string; refund_status: string }) => `${request.id}-${request.status}-${request.refund_status}`).join(',')}`}
+                          key={`${c.id}:${c.status}:${(c.order_service_requests ?? []).map((request: { id: string; status: string; refund_status: string; refund_details_submitted_at?: string | null }) => `${request.id}-${request.status}-${request.refund_status}-${request.refund_details_submitted_at ?? ''}`).join(',')}`}
                           orderId={c.id}
                           status={c.status}
                           phone={typeof c.shipping_address?.phone === 'string' ? c.shipping_address.phone : ''}
