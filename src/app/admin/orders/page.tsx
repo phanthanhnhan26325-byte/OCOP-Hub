@@ -52,7 +52,7 @@ const orderStatusLabels: Record<string, string> = {
 
 const paymentStatusLabels: Record<string, string> = {
   CREATED: 'Chờ thanh toán',
-  PENDING: 'Chờ xác nhận',
+  PENDING: 'Đang chờ cổng thanh toán',
   PAID: 'Đã thanh toán',
   FAILED: 'Thất bại',
   EXPIRED: 'Hết hạn',

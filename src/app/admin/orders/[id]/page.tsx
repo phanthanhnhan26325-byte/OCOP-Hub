@@ -137,7 +137,7 @@ const orderStatusLabels: Record<string, string> = {
 
 const paymentStatusLabels: Record<string, string> = {
   CREATED: 'Chờ thanh toán',
-  PENDING: 'Chờ xác nhận',
+  PENDING: 'Đang chờ cổng thanh toán',
   PAID: 'Đã thanh toán',
   FAILED: 'Thất bại',
   EXPIRED: 'Hết hạn',
@@ -352,6 +352,7 @@ export default async function AdminOrderDetailPage({
 
         <section className="rounded-xl border border-slate-200 bg-white p-5">
           <h2 className="font-semibold">Thông tin thanh toán</h2>
+          <p className="mt-1 text-xs text-slate-500">Thanh toán qua cổng được xác nhận tự động khi hệ thống nhận webhook hợp lệ; không cần admin xác nhận thủ công.</p>
           {payments.map((payment) => (
             <article key={payment.id} className="mt-3 rounded-lg border border-slate-100 p-3 text-sm">
               <div className="flex flex-wrap justify-between gap-2">
