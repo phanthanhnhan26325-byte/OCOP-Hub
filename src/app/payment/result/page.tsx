@@ -3,6 +3,7 @@ import { formatVnd } from '@/lib/money';
 import { getSessionUser } from '@/lib/rbac';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { PaymentStatusRefresh } from '@/components/payments/PaymentStatusRefresh';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,6 +55,7 @@ export default async function PaymentResultPage({ searchParams }: PageProps<'/pa
     : { data: null, error: null };
   if (registrationError) throw new Error(registrationError.message);
   const paymentSuccessful = payment?.status === 'PAID';
+  const paymentPending = payment?.status === 'CREATED' || payment?.status === 'PENDING';
 
   return (
     <div className="mx-auto max-w-lg px-4 py-16 text-center">
@@ -62,9 +64,10 @@ export default async function PaymentResultPage({ searchParams }: PageProps<'/pa
       ) : (
         <div className="rounded-2xl border border-slate-200 bg-white p-8">
           <h1 className="text-2xl font-bold">{paymentSuccessful ? 'Thanh toán thành công' : 'Kết quả thanh toán'}</h1>
-          <p className={`mt-3 text-lg font-semibold ${payment.status === 'PAID' ? 'text-emerald-700' : 'text-amber-600'}`}>
-            {statusLabel[payment.status] ?? payment.status}
+          <p className={`mt-3 text-lg font-semibold ${paymentSuccessful ? 'text-emerald-700' : 'text-amber-600'}`}>
+            {paymentPending ? 'Đang xác nhận thanh toán' : statusLabel[payment.status] ?? payment.status}
           </p>
+          <PaymentStatusRefresh active={Boolean(paymentPending)} />
           {paymentSuccessful && order && (
             <p className="mt-2 text-sm text-slate-600">Đơn hàng {order.code} đã được thanh toán.</p>
           )}

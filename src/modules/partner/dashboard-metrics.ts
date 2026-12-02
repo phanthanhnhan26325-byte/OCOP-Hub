@@ -46,7 +46,7 @@ export function orderActivityCounts(
       const placedAt = new Date(order.placed_at).getTime();
       if (placedAt < start.getTime() || placedAt >= end.getTime()) return counts;
     }
-    if (['PAID', 'PENDING_ACCEPTANCE'].includes(order.status)) counts.unprocessed += 1;
+    if (['CREATED', 'PAID', 'PENDING_ACCEPTANCE', 'ACCEPTED'].includes(order.status)) counts.unprocessed += 1;
     else if (!['CREATED', 'PAYMENT_PENDING', 'EXPIRED'].includes(order.status)) counts.processed += 1;
     return counts;
   }, { processed: 0, unprocessed: 0 });

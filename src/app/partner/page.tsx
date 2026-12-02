@@ -41,6 +41,13 @@ export default async function PartnerDashboardPage({ searchParams }: { searchPar
   const newToday = pending.filter(order => datePart(order.placed_at, { year: 'numeric', month: '2-digit', day: '2-digit' }) === today).length;
   const oldest = pending.reduce<number | null>((earliest, order) => Math.min(earliest ?? Infinity, new Date(order.placed_at).getTime()), null);
   const waitedHours = oldest ? Math.max(0, Math.floor((data.now.getTime() - oldest) / 3600000)) : 0;
+  const pendingAcceptanceCount = pending.filter(order => order.status === 'PENDING_ACCEPTANCE').length;
+  const acceptedCount = pending.filter(order => order.status === 'ACCEPTED').length;
+  const pendingDescription = [
+    acceptedCount > 0 ? `${acceptedCount} đơn đã tiếp nhận, chờ bắt đầu xử lý` : '',
+    pendingAcceptanceCount > 0 ? `${pendingAcceptanceCount} đơn chờ tiếp nhận` : '',
+    waitedHours < 1 ? 'Đơn cũ nhất đã chờ dưới 1 giờ' : `Đơn cũ nhất đã chờ ${waitedHours} giờ`,
+  ].filter(Boolean).join(' · ');
   const profileTitle = approved ? 'Hồ sơ bán hàng đã được duyệt' : profile?.selling_status === 'PENDING' ? 'Hồ sơ bán hàng đang chờ phê duyệt' : profile?.selling_status === 'REJECTED' ? 'Hồ sơ bán hàng cần cập nhật' : profile?.selling_status === 'SUSPENDED' ? 'Quyền bán hàng đang tạm ngưng' : 'Hoàn thiện hồ sơ doanh nghiệp';
   const profileDescription = approved ? 'Doanh nghiệp có thể đăng sản phẩm và tổ chức workshop trên OCOP Hub.' : profile?.selling_status === 'PENDING' ? 'Hệ thống đang xem xét hồ sơ. Bạn sẽ nhận được thông báo khi có kết quả.' : profile?.reject_reason || 'Gửi thông tin doanh nghiệp để hệ thống xét duyệt quyền bán hàng.';
 
@@ -86,8 +93,8 @@ export default async function PartnerDashboardPage({ searchParams }: { searchPar
           <div><h2 className="text-lg font-semibold">Hoạt động kinh doanh</h2><p className="mt-1 text-xs partner-muted">{data.activityPeriod === 'all' ? 'Tổng hiện tại · tất cả thời gian' : `Trong tháng ${Number(data.month.slice(5))}/${data.month.slice(0, 4)}`}</p></div>
         </div>
         <div className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Metric label="Đơn hàng đã xử lý" value={String(data.processedOrders).padStart(2, '0')} note="Đã tiếp nhận, xử lý hoặc hoàn tất" href="/partner/orders" />
-          <Metric label="Đơn hàng chưa xử lý" value={String(data.unprocessedOrders).padStart(2, '0')} note="Khách đã thanh toán · chờ tiếp nhận" badge={`${newToday} đơn mới hôm nay`} href="/partner/orders" />
+          <Metric label="Đơn hàng đã xử lý" value={String(data.processedOrders).padStart(2, '0')} note="Đang chuẩn bị, giao hoặc hoàn tất" href="/partner/orders" />
+          <Metric label="Đơn hàng chưa xử lý" value={String(data.unprocessedOrders).padStart(2, '0')} note="Khách đã thanh toán · chờ xử lý" badge={`${newToday} đơn mới hôm nay`} href="/partner/orders" />
           <Metric label="Workshop sắp diễn ra" value={String(data.upcomingWorkshopCount).padStart(2, '0')} note="Buổi tổ chức trong tương lai, không tính buổi đã hủy" badge={`${upcoming.reduce((sum, session) => sum + session.registered, 0)} lượt đăng ký trong 30 ngày`} href="/partner/workshops" />
           <Metric label="Workshop đã diễn ra" value={String(data.completedWorkshopCount).padStart(2, '0')} note="Buổi đã kết thúc, không tính buổi đã hủy" href="/partner/workshops" />
         </div>
@@ -96,7 +103,7 @@ export default async function PartnerDashboardPage({ searchParams }: { searchPar
         <section className="partner-panel min-w-0 px-5 pb-2 pt-6 sm:px-6">
           <div className="flex items-center justify-between gap-3 border-b border-[#eaf0ec] pb-5"><div><h2 className="text-lg font-medium">Cần xử lý</h2><p className="mt-1 text-xs leading-5 partner-muted">Các việc cần bạn ưu tiên hôm nay</p></div><span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-[#fcf3d9] px-2 text-sm font-semibold text-[#9b7418]">{taskCount}</span></div>
           <ul className="divide-y divide-[#eaf0ec]">
-            {pending.length > 0 && <Task icon="bag" tone="amber" title={`${pending.length} đơn hàng mới chờ tiếp nhận`} description={waitedHours < 1 ? 'Đơn cũ nhất đã chờ dưới 1 giờ' : `Đơn cũ nhất đã chờ ${waitedHours} giờ`} href="/partner/orders" action="Xử lý đơn" />}
+            {pending.length > 0 && <Task icon="bag" tone="amber" title={`${pending.length} đơn hàng cần xử lý`} description={pendingDescription} href="/partner/orders" action="Xử lý đơn" />}
             {data.rejectedWorkshops.map(workshop => <Task key={workshop.id} icon="alert" tone="red" title="Workshop cần chỉnh sửa" description={`“${workshop.title}” · ${workshop.reject_reason || 'Hồ sơ chưa được duyệt, vui lòng kiểm tra lại.'}`} href="/partner/workshops" action="Xem lý do" />)}
             {data.rejectedProducts.map(product => <Task key={product.id} icon="box" tone="red" title="Sản phẩm cần chỉnh sửa" description={`${product.name} · ${product.reject_reason || 'Vui lòng kiểm tra và gửi duyệt lại.'}`} href={`/partner/products#${product.id}`} action="Xem sản phẩm" />)}
             {upcoming[0] && <Task icon="calendar" title="Buổi tổ chức sắp đến" description={`${datePart(upcoming[0].starts_at, { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })} · ${upcoming[0].registered}/${upcoming[0].capacity} chỗ đã đăng ký`} href="/partner/workshops" action="Xem chi tiết" />}

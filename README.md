@@ -7,7 +7,7 @@ Nền tảng thương mại điện tử đa nhà bán (multi-vendor) cho sản 
 - **Frontend/Backend:** Next.js (App Router) + TypeScript + Tailwind CSS
 - **Database:** PostgreSQL (Supabase) + Row Level Security
 - **Auth:** Supabase Auth (cookie-based SSR)
-- **Payment:** Module abstraction (`PaymentProvider`) — hiện chỉ cấu hình mock sandbox; chưa kết nối cổng thanh toán thật
+- **Payment:** Module abstraction (`PaymentProvider`) — tích hợp thanh toán SePay trực tiếp kèm IPN/webhook; mock sandbox vẫn được giữ cho môi trường thử nghiệm
 
 ## Setup
 
@@ -19,7 +19,7 @@ cp .env.example .env.local
 # PAYMENT_WEBHOOK_SECRET: chuỗi ngẫu nhiên dài
 ```
 
-Để tạo form checkout SePay ở môi trường thử nghiệm, cấu hình `PAYMENT_PROVIDER=sepay`, `SEPAY_ENV=sandbox`, `SEPAY_MERCHANT_ID` và `SEPAY_SECRET_KEY` trong `.env.local`. Không đưa Secret Key lên client hoặc commit vào Git. Luồng hiện mới tạo form và chuyển khách sang SePay; cần hoàn tất xác thực IPN trước khi coi giao dịch là đã thanh toán hoặc bật production.
+Để cấu hình thanh toán SePay, đặt `PAYMENT_PROVIDER=sepay`, `SEPAY_ENV=production`, `SEPAY_MERCHANT_ID` và `SEPAY_SECRET_KEY` trong `.env.local` hoặc biến môi trường của máy chủ. Cấu hình IPN trên SePay trỏ đến `https://<domain>/api/payments/webhook/sepay`, chọn xác thực Secret Key và đặt giá trị đó vào `SEPAY_IPN_SECRET` (tách biệt với `SEPAY_SECRET_KEY` dùng cho checkout). Không đưa các khóa bí mật lên client hoặc commit vào Git. Hệ thống chỉ tự xác nhận sau khi IPN hợp lệ, trạng thái giao dịch thành công, mã hóa đơn khớp và số tiền được đối chiếu; không tin frontend redirect.
 
 2. **Database**
 
@@ -51,6 +51,7 @@ cp .env.example .env.local
 - `0037_verified_reviews.sql` — đánh giá công khai có xác minh cho sản phẩm đã giao và workshop đã tham gia; thông tin khách hàng được ẩn danh
 - `0038_default_platform_commission.sql` — bảo đảm checkout áp dụng hoa hồng mặc định 10% khi không tìm thấy cấu hình phí hiệu lực
 - `0039_backfill_platform_commission.sql` — tính bổ sung hoa hồng cho đơn đủ điều kiện đã lưu 0₫, cập nhật biên bản đối soát và tính lại số tiền phải trả
+- `0044_auto_accept_paid_orders.sql` — tự động tiếp nhận đơn doanh nghiệp sau khi thanh toán được xác minh; đồng bộ lại đơn đang chờ xử lý
 
 ### Số liên hệ và địa chỉ giao hàng
 
@@ -100,6 +101,86 @@ Authorization: Bearer $CRON_SECRET
 ```
 
 Giải phóng hold hết hạn + retry sync `PENDING_SYNC`.
+
+## 5. Triển khai dự án
+
+### 5.1. Quy trình xây dựng và triển khai hệ thống
+
+Trên cơ sở các yêu cầu nghiệp vụ được xác định trong BRD và đặc tả chức năng trong PRD, nhóm xây dựng OCOP Hub dưới hình thức ứng dụng thương mại điện tử đa nhà bán kết hợp đăng ký workshop trên cùng một nền tảng.
+
+Hệ thống được phát triển bằng Next.js 16, React 19 và TypeScript trong môi trường Visual Studio Code. Supabase được sử dụng để cung cấp cơ sở dữ liệu PostgreSQL, xác thực người dùng và các chính sách Row Level Security. Mã nguồn được lưu trữ, quản lý phiên bản bằng GitHub và triển khai trên Render để người dùng truy cập website qua Internet.
+
+Quá trình xây dựng gồm các giai đoạn: thiết lập môi trường Next.js; phát triển giao diện và xử lý phía máy chủ; xây dựng cơ sở dữ liệu PostgreSQL và kết nối Supabase; kiểm tra phân quyền; quản lý mã nguồn; triển khai công khai; và kiểm tra vận hành.
+
+#### Nhiệm vụ 1: Thiết lập môi trường và phát triển ứng dụng web
+
+Nhóm sử dụng Visual Studio Code làm môi trường lập trình và npm để quản lý thư viện. Mã nguồn được tổ chức theo cấu trúc Next.js App Router; phần giao diện xử lý thao tác của người dùng, còn Route Handlers và Server Components tiếp nhận yêu cầu, xử lý nghiệp vụ và trao đổi dữ liệu với Supabase.
+
+Ứng dụng được phát triển theo hướng kết nối giao diện với dữ liệu thật thay vì chỉ hiển thị trang tĩnh. Các lệnh `npm run dev`, `npm run build`, `npm run typecheck` và `npm run lint` được sử dụng để chạy thử, xây dựng và kiểm tra mã nguồn trước khi triển khai.
+
+#### Nhiệm vụ 2: Hiện thực hóa cơ sở dữ liệu và kết nối ứng dụng
+
+Nhóm sử dụng Supabase, nền tảng cung cấp cơ sở dữ liệu PostgreSQL trên đám mây, để hiện thực hóa mô hình dữ liệu. Các migration trong thư mục `supabase/migrations/` được áp dụng theo thứ tự để tạo bảng, enum, khóa, ràng buộc, hàm RPC, trigger và chính sách Row Level Security.
+
+Khi nhận yêu cầu từ trình duyệt, ứng dụng thực hiện thao tác đọc hoặc ghi dữ liệu, sau đó chuyển kết quả trở lại giao diện. Luồng checkout tạo đơn và giữ tồn kho; luồng workshop xác nhận buổi cụ thể, giữ chỗ và xử lý hết hạn thanh toán. Khi thay đổi cấu trúc dữ liệu, migration cần được kiểm tra tương thích với bản ghi đã tồn tại để hạn chế ảnh hưởng đến dữ liệu production.
+
+Thông tin kết nối và khóa bí mật được quản lý bằng biến môi trường, gồm các giá trị như `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `PAYMENT_WEBHOOK_SECRET`, `SEPAY_SECRET_KEY`, `SEPAY_IPN_SECRET` và `CRON_SECRET`. Các khóa bí mật chỉ được cấu hình phía máy chủ hoặc trong môi trường triển khai, không đưa vào mã nguồn hoặc biến `NEXT_PUBLIC_*`.
+
+#### Nhiệm vụ 3: Hỗ trợ phát triển bằng công cụ AI
+
+Trong quá trình phát triển, nhóm có thể sử dụng công cụ AI để đề xuất đoạn mã, giải thích lỗi, gợi ý truy vấn SQL và hỗ trợ kiểm tra luồng tích hợp. Các đề xuất được đối chiếu với mã nguồn hiện tại, kiểm tra trên môi trường Visual Studio Code và chạy thử trước khi áp dụng.
+
+AI hỗ trợ lập trình không đồng nghĩa với việc tích hợp chatbot hoặc chức năng quyết định tự động vào OCOP Hub. Mọi thao tác liên quan đến dữ liệu, thanh toán, phân quyền, tồn kho và giao dịch vẫn cần được kiểm tra theo nghiệp vụ và chính sách bảo mật.
+
+#### Nhiệm vụ 4: Quản lý mã nguồn và triển khai website công khai
+
+Sau khi phát triển ứng dụng, mã nguồn được đưa lên GitHub. Repository đóng vai trò lưu trữ tập trung mã nguồn, migration, cấu hình mẫu và tài liệu. Git hỗ trợ ghi nhận thay đổi bằng commit và đồng bộ phiên bản bằng push.
+
+Ứng dụng được triển khai trên Render dưới dạng Next.js Web Service. Quy trình triển khai gồm kết nối repository GitHub, chọn nhánh cần triển khai, cấu hình biến môi trường và thiết lập lệnh cài đặt, xây dựng và khởi chạy. Biến môi trường Supabase và khóa bí mật được nhập trên Render thay vì lưu trong repository.
+
+Luồng triển khai:
+
+```text
+Visual Studio Code / Next.js
+            ↓
+GitHub (mã nguồn và migration)
+            ↓
+Render (máy chủ ứng dụng)
+            ↓
+Người dùng truy cập bằng trình duyệt HTTPS
+            ↓
+Supabase (PostgreSQL, Auth và RLS)
+```
+
+Render và Supabase là các thành phần độc lập: Render vận hành ứng dụng, trong khi Supabase duy trì dữ liệu. Khi cập nhật mã nguồn, nhóm triển khai lại ứng dụng trên Render nhưng không làm mất dữ liệu Supabase. Mọi thay đổi migration cần được sao lưu và kiểm tra trước khi áp dụng lên production.
+
+Kết quả triển khai được công bố tại địa chỉ: [https://ocop-hub.onrender.com](https://ocop-hub.onrender.com/)
+
+#### Nhiệm vụ 5: Kiểm tra vận hành và khai thác dữ liệu
+
+Sau khi triển khai, công việc kiểm tra tập trung vào khả năng truy cập, khả năng khởi động ứng dụng, đăng nhập theo từng vai trò và liên kết giao diện với cơ sở dữ liệu. Nhóm có thể sử dụng nhật ký Render để xác định lỗi cài đặt, khởi động hoặc xử lý yêu cầu; đồng thời đối chiếu dữ liệu trên Supabase với kết quả hiển thị trên website.
+
+Kiểm thử cần thực hiện trên các vai trò khách hàng, doanh nghiệp và quản trị viên. Kết quả phải được ghi nhận bằng dữ liệu, ảnh chụp, nhật ký hoặc biên bản kiểm thử thay vì suy ra từ việc website đã được công bố.
+
+Dữ liệu phát sinh có thể được truy vấn trong Supabase SQL Editor để lọc, liên kết và tổng hợp thông tin về khách hàng, đơn hàng, workshop, thanh toán, tồn kho và đối soát. Các kết quả có thể xuất CSV để phân tích bằng Excel hoặc Power BI.
+
+Khi tổng hợp tài chính, cần phân biệt tổng giá trị giao dịch trên nền tảng, doanh thu thực nhận, hoa hồng và số tiền doanh nghiệp được đối soát. Báo cáo không sử dụng dữ liệu cá nhân không cần thiết.
+
+**Lưu ý về thanh toán:** hệ thống đã tích hợp SePay để tạo checkout và nhận kết quả thanh toán qua IPN/webhook. Trạng thái đơn được cập nhật chỉ sau khi dữ liệu IPN được xác thực và đối chiếu số tiền, mã giao dịch cùng trạng thái thanh toán. Chưa có tích hợp cổng hoàn tiền tự động; yêu cầu hoàn tiền và chi trả đối soát vẫn được quản trị viên ghi nhận thủ công sau khi chuyển tiền ở bên ngoài.
+
+### 5.2. Kết quả triển khai hệ thống
+
+Website OCOP Hub đã được triển khai công khai tại địa chỉ [https://ocop-hub.onrender.com](https://ocop-hub.onrender.com/). Ứng dụng kết nối với Supabase để lưu trữ tài khoản, hồ sơ doanh nghiệp, sản phẩm, giỏ hàng, đơn hàng, đăng ký workshop, tồn kho, đánh giá và dữ liệu đối soát.
+
+Hệ thống có các nhóm chức năng sau:
+
+- Khách hàng: xem sản phẩm, quản lý giỏ hàng, đặt hàng, đăng ký workshop, theo dõi đơn hàng và gửi đánh giá sau điều kiện đủ.
+- Doanh nghiệp: quản lý sản phẩm trong phạm vi duyệt, xử lý đơn hàng, tạo workshop theo phiên, theo dõi đơn và yêu cầu đối soát.
+- Quản trị viên: duyệt hồ sơ doanh nghiệp, sản phẩm và workshop; quản lý kho trung tâm; đối soát giao dịch; xử lý các yêu cầu hoàn tiền thủ công.
+
+Thanh toán trực tuyến của OCOP Hub được triển khai bằng SePay, trong đó hệ thống tạo form checkout, chuyển khách đến cổng thanh toán và nhận kết quả qua IPN/webhook để cập nhật trạng thái đơn hàng. Luồng thanh toán có cơ chế chống xử lý trùng lặp; giao dịch chỉ được ghi nhận thành công sau khi dữ liệu nhận từ SePay được xác thực và khớp với đơn thanh toán.
+
+Mức hoàn thành của từng chức năng cần được xác nhận theo kết quả kiểm thử thực tế. Báo cáo nên kèm ảnh chụp giao diện thanh toán SePay, kết quả IPN/webhook, ảnh nhật ký triển khai Render, kết quả truy vấn Supabase và bảng danh mục ca kiểm thử.
 
 ## Cấu trúc
 

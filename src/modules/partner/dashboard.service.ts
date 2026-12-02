@@ -72,7 +72,7 @@ export async function getPartnerDashboard(requestedMonth?: string, requestedActi
   const upcoming = sessions.map(session => ({ ...session, title: approvedWorkshops.find(workshop => workshop.id === session.workshop_id)!.title, registered: session.workshop_registrations.filter(registration => registration.status === 'CONFIRMED').length }));
   const rejectedProducts = await db.from('products').select('id, name, reject_reason').eq('partner_id', user.id).eq('status', 'REJECTED').order('updated_at', { ascending: false }).limit(3);
   if (rejectedProducts.error) throw new Error(rejectedProducts.error.message);
-  const pending = orders.filter(order => order.status === 'PENDING_ACCEPTANCE');
+  const pending = orders.filter(order => ['PENDING_ACCEPTANCE', 'ACCEPTED'].includes(order.status));
   const settledRefs = new Set(settledItems.map(item => `${item.ref_type}:${item.ref_id}`));
   let pendingSettlement = 0;
   let productRevenue = 0;

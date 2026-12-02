@@ -19,6 +19,7 @@ export const env = {
   SEPAY_ENV: sepayEnvironment,
   SEPAY_MERCHANT_ID: process.env.SEPAY_MERCHANT_ID ?? '',
   SEPAY_SECRET_KEY: process.env.SEPAY_SECRET_KEY ?? '',
+  SEPAY_IPN_SECRET: process.env.SEPAY_IPN_SECRET ?? '',
 };
 
 export function assertEnv() {

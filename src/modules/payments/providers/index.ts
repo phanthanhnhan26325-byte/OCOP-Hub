@@ -26,7 +26,7 @@ export interface WebhookVerifyResult {
   providerTxnId: string;
   amount: number;
   eventId: string;
-  status: 'SUCCESS' | 'FAILED';
+  status: 'SUCCESS' | 'FAILED' | 'IGNORED';
 }
 
 export interface PaymentProvider {
@@ -134,8 +134,64 @@ export class SePayProvider implements PaymentProvider {
     };
   }
 
-  async verifyWebhook(): Promise<WebhookVerifyResult> {
-    throw new Error('SePay IPN verification has not been implemented');
+  async verifyWebhook(headers: Headers, body: string): Promise<WebhookVerifyResult> {
+    const payload = JSON.parse(body) as {
+      notification_type?: unknown;
+      order?: {
+        order_invoice_number?: unknown;
+        order_status?: unknown;
+        order_amount?: unknown;
+        order_currency?: unknown;
+      };
+      transaction?: {
+        id?: unknown;
+        transaction_id?: unknown;
+        transaction_status?: unknown;
+        transaction_type?: unknown;
+        transaction_amount?: unknown;
+        transaction_currency?: unknown;
+      };
+    };
+    const suppliedSecret = Buffer.from(headers.get('x-secret-key') ?? '');
+    const expectedSecret = Buffer.from(env.SEPAY_IPN_SECRET);
+    const valid = expectedSecret.length > 0
+      && suppliedSecret.length === expectedSecret.length
+      && crypto.timingSafeEqual(suppliedSecret, expectedSecret);
+    const order = payload.order;
+    const transaction = payload.transaction;
+    const invoiceNumber = typeof order?.order_invoice_number === 'string'
+      ? order.order_invoice_number
+      : '';
+    const rawTransactionId = transaction?.id ?? transaction?.transaction_id;
+    const transactionId = typeof rawTransactionId === 'string' || typeof rawTransactionId === 'number'
+      ? String(rawTransactionId)
+      : '';
+    const amount = Number(order?.order_amount);
+    const transactionAmount = Number(transaction?.transaction_amount);
+    const eventType = typeof payload.notification_type === 'string'
+      ? payload.notification_type
+      : '';
+    const paymentSucceeded = eventType === 'ORDER_PAID'
+      && order?.order_status === 'CAPTURED'
+      && order.order_currency === 'VND'
+      && transaction?.transaction_status === 'APPROVED'
+      && transaction.transaction_type === 'PAYMENT'
+      && transaction.transaction_currency === 'VND'
+      && Number.isSafeInteger(amount)
+      && amount > 0
+      && transactionAmount === amount
+      && invoiceNumber.length > 0
+      && transactionId.length > 0;
+
+    return {
+      valid,
+      // The invoice is resolved to the payment record by the webhook route.
+      paymentId: invoiceNumber,
+      providerTxnId: transactionId,
+      amount,
+      eventId: `SEPAY-${eventType}-${transactionId}`,
+      status: paymentSucceeded ? 'SUCCESS' : 'IGNORED',
+    };
   }
 
   async refund(): Promise<{ providerRefundId: string }> {
