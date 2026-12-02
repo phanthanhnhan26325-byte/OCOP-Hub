@@ -6,7 +6,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 const feeSchema = z.object({
   scope: z.enum(['GLOBAL', 'PARTNER']),
   partnerId: z.string().uuid().optional(),
-  type: z.enum(['PLATFORM_RATE', 'SHIPPING']),
+  type: z.literal('PLATFORM_RATE'),
   value: z.number().finite().min(0),
 }).superRefine((value, context) => {
   if ((value.scope === 'PARTNER') !== Boolean(value.partnerId)) {
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       p_scope: fee.scope,
       p_partner: fee.partnerId ?? null,
       p_type: fee.type,
-      p_rules: fee.type === 'PLATFORM_RATE' ? { rate: fee.value } : { flat: fee.value },
+      p_rules: { rate: fee.value },
     });
     if (error) throw new Error(error.message);
     return NextResponse.json(data, { status: 201 });

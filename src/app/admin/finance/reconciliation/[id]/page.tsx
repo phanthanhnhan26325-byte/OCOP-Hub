@@ -62,7 +62,7 @@ export default async function AdminFinanceStatementDetail({
   const supabase = await supabaseServer();
   const { data: statementData, error: statementError } = await supabase
     .from('settlement_statements')
-    .select('id, partner_id, period_start, period_end, gross_amount, refund_amount, platform_fee, adjustments, net_payable, status, confirmed_at, created_at, partner_profiles(business_name), payouts(id, amount, method, ref_no, transferred_at, recorded_by, evidence_path), settlement_items(id, ref_type, ref_id, amount, direction, created_at, recognized_fee)')
+    .select('id, partner_id, period_start, period_end, gross_amount, refund_amount, shipping_amount, shipping_refund_amount, platform_fee, adjustments, net_payable, status, confirmed_at, created_at, partner_profiles(business_name), payouts(id, amount, method, ref_no, transferred_at, recorded_by, evidence_path), settlement_items(id, ref_type, ref_id, amount, direction, created_at, recognized_fee)')
     .eq('id', id)
     .maybeSingle();
   if (statementError) throw new Error(statementError.message);
@@ -75,6 +75,8 @@ export default async function AdminFinanceStatementDetail({
     period_end: string;
     gross_amount: number | string;
     refund_amount: number | string;
+    shipping_amount: number | string;
+    shipping_refund_amount: number | string;
     platform_fee: number | string;
     adjustments: number | string;
     net_payable: number | string;
@@ -113,9 +115,6 @@ export default async function AdminFinanceStatementDetail({
       && item.ref_type !== 'WORKSHOP_COMMISSION',
   );
   const paid = (statement.payouts ?? []).reduce((sum, payout) => sum + Number(payout.amount), 0);
-  const recoveryAmount = items
-    .filter((item) => item.ref_type === 'RECOVERY')
-    .reduce((sum, item) => sum + Number(item.amount), 0);
   const additionalAdjustments = items
     .filter((item) => item.ref_type === 'ADJUSTMENT')
     .reduce((sum, item) => sum + (item.direction === 'DEBIT' ? -Number(item.amount) : Number(item.amount)), 0);
@@ -150,7 +149,11 @@ export default async function AdminFinanceStatementDetail({
           <div><dt className="text-xs text-slate-500">Hoa hồng nền tảng</dt><dd className="mt-1 font-semibold">{formatVnd(statement.platform_fee)}</dd></div>
           <div><dt className="text-xs text-slate-500">Hoàn tiền</dt><dd className="mt-1 font-semibold text-rose-700">−{formatVnd(statement.refund_amount)}</dd></div>
           <div><dt className="text-xs text-slate-500">Điều chỉnh</dt><dd className="mt-1 font-semibold">{formatVnd(additionalAdjustments)}</dd></div>
-          <div><dt className="text-xs text-slate-500">Recover đã khấu trừ</dt><dd className="mt-1 font-semibold text-amber-700">−{formatVnd(recoveryAmount)}</dd></div>
+          <div>
+            <dt className="text-xs text-slate-500">Chi phí vận chuyển</dt>
+            <dd className="mt-1 font-semibold">{formatVnd(statement.shipping_amount)}</dd>
+            <dd className="text-xs text-slate-400">Hoàn phí: {formatVnd(statement.shipping_refund_amount)}</dd>
+          </div>
           <div><dt className="text-xs text-slate-500">Số tiền phải trả</dt><dd className="mt-1 text-lg font-bold text-emerald-800">{formatVnd(statement.net_payable)}</dd></div>
           <div><dt className="text-xs text-slate-500">Đã chi trả</dt><dd className="mt-1 font-semibold">{formatVnd(paid)}</dd></div>
           <div><dt className="text-xs text-slate-500">Công nợ còn lại</dt><dd className="mt-1 font-semibold">{formatVnd(Math.max(Number(statement.net_payable) - paid, 0))}</dd></div>

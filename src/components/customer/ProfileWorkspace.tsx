@@ -204,6 +204,7 @@ export function ProfileWorkspace({
   const selectedOrder = orders.find((order) => order.id === selectedOrderId) ?? null;
   const [showAllRegistrations, setShowAllRegistrations] = useState(false);
   const [payingRegistrationId, setPayingRegistrationId] = useState<string | null>(null);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [changing, setChanging] = useState(false);
@@ -332,6 +333,23 @@ export function ProfileWorkspace({
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Không thể tạo thanh toán workshop.');
       setPayingRegistrationId(null);
+    }
+  };
+
+  const payOrder = async (order: ProfileOrder) => {
+    setPayingOrderId(order.id);
+    setNotice('');
+    try {
+      const response = await fetch(`/api/orders/${encodeURIComponent(order.id)}/pay`, {
+        method: 'POST',
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(getApiErrorMessage(result.error, 'Không thể tạo thanh toán cho đơn hàng.'));
+      if (typeof result.redirectUrl !== 'string') throw new Error('Không nhận được liên kết thanh toán.');
+      window.location.assign(result.redirectUrl);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Không thể tạo thanh toán cho đơn hàng.');
+      setPayingOrderId(null);
     }
   };
 
@@ -708,6 +726,18 @@ export function ProfileWorkspace({
                 />
               </section>
             ))}
+            {['CREATED', 'PAYMENT_PENDING'].includes(selectedOrder.status) && (
+              <div className="flex justify-end border-t border-[#e6e1d4] pt-4">
+                <button
+                  type="button"
+                  disabled={payingOrderId === selectedOrder.id}
+                  onClick={() => void payOrder(selectedOrder)}
+                  className="h-11 rounded-lg bg-[#1d4d38] px-5 text-sm font-semibold text-white transition hover:bg-[#173d30] disabled:cursor-wait disabled:opacity-50"
+                >
+                  {payingOrderId === selectedOrder.id ? 'Đang tạo thanh toán...' : 'Thanh toán bổ sung'}
+                </button>
+              </div>
+            )}
           </div>
         </Dialog>
       )}

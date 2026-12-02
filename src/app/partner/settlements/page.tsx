@@ -18,7 +18,7 @@ export default async function PartnerSettlementsPage() {
     supabase.from('payouts').select('*').eq('partner_id', user.id).order('transferred_at', { ascending: false }),
     supabase.from('partner_payout_accounts').select('bank_name, account_holder, account_number').eq('partner_id', user.id).maybeSingle(),
     supabase.from('settlement_requests')
-      .select('*, settlement_statements(period_start, period_end, gross_amount, refund_amount, platform_fee, net_payable)')
+      .select('*, settlement_statements(period_start, period_end, gross_amount, refund_amount, shipping_amount, shipping_refund_amount, platform_fee, net_payable)')
       .eq('partner_id', user.id)
       .order('requested_at', { ascending: false })
       .limit(100),
@@ -77,6 +77,8 @@ export default async function PartnerSettlementsPage() {
                   <p>Doanh thu đủ điều kiện: <b>{formatVnd(statement?.gross_amount ?? 0)}</b></p>
                   <p>Phí sàn đã ghi nhận: <b>{formatVnd(statement?.platform_fee ?? 0)}</b></p>
                   <p>Hoàn tiền: <b>{formatVnd(statement?.refund_amount ?? 0)}</b></p>
+                  <p>Phí vận chuyển thu hộ: <b>{formatVnd(statement?.shipping_amount ?? 0)}</b></p>
+                  <p>Hoàn phí vận chuyển: <b>{formatVnd(statement?.shipping_refund_amount ?? 0)}</b></p>
                   <p>Số tiền yêu cầu nhận: <b className="text-slate-900">{formatVnd(request.requested_amount)}</b></p>
                 </div>
                 <p className="mt-2 text-xs text-slate-500">
@@ -109,6 +111,7 @@ export default async function PartnerSettlementsPage() {
                 <p>Doanh thu: <b>{formatVnd(s.gross_amount)}</b></p>
                 <p>Hoàn tiền: <b>{formatVnd(s.refund_amount)}</b></p>
                 <p>Phí nền tảng: <b>{formatVnd(s.platform_fee)}</b></p>
+                <p>Phí vận chuyển: <b>{formatVnd(s.shipping_amount)}</b></p>
                 <p>Phải nhận: <b>{formatVnd(s.net_payable)}</b></p>
               </div>
               <p className="mt-1 text-slate-500">Đã chuyển: {formatVnd(paid)} · Còn lại: {formatVnd(Number(s.net_payable) - paid)}</p>

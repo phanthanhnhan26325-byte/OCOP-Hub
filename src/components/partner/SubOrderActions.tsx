@@ -8,7 +8,10 @@ const transitions: Record<string, { to: string; label: string; variant?: 'primar
     { to: 'ACCEPTED', label: 'Tiếp nhận đơn' },
     { to: 'REJECTED_BY_PARTNER', label: 'Từ chối', variant: 'danger' },
   ],
-  ACCEPTED: [{ to: 'PROCESSING', label: 'Bắt đầu xử lý' }],
+  ACCEPTED: [
+    { to: 'PROCESSING', label: 'Bắt đầu xử lý' },
+    { to: 'REJECTED_BY_PARTNER', label: 'Từ chối', variant: 'danger' },
+  ],
   PROCESSING: [{ to: 'SHIPPED', label: 'Đã giao vận' }],
   SHIPPED: [{ to: 'DELIVERED', label: 'Khách đã nhận' }],
 };
@@ -27,7 +30,7 @@ export function SubOrderActions({ orderId, status }: { orderId: string; status: 
     <div className="mt-3 space-y-2">
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {message && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</p>}
-      {currentStatus === 'PENDING_ACCEPTANCE' && (
+      {['PENDING_ACCEPTANCE', 'ACCEPTED'].includes(currentStatus) && (
         <input
           value={reason}
           onChange={(e) => setReason(e.target.value)}
@@ -66,7 +69,14 @@ export function SubOrderActions({ orderId, status }: { orderId: string; status: 
                     PROCESSING: 'Đơn hàng đang được xử lý.', SHIPPED: 'Đã cập nhật đơn hàng đang giao.',
                     DELIVERED: 'Đã xác nhận khách nhận hàng.',
                   };
-                  setMessage(data.warning ?? success[data.status] ?? 'Đã lưu trạng thái đơn hàng.');
+                  const successMessage = data.status === 'REJECTED_BY_PARTNER'
+                    ? data.refundStatus === 'PENDING'
+                      ? 'Đã từ chối đơn. Yêu cầu hoàn tiền đã được gửi đến quản trị viên.'
+                      : data.refundStatus === 'RESERVED'
+                        ? 'Đã từ chối đơn. Yêu cầu hoàn tiền sẽ được gửi quản trị viên khi thanh toán được xác nhận.'
+                        : success[data.status]
+                    : success[data.status];
+                  setMessage(data.warning ?? successMessage ?? 'Đã lưu trạng thái đơn hàng.');
                   router.refresh();
                 } catch (cause) {
                   setError(cause instanceof Error ? cause.message : 'Không thể kết nối máy chủ. Vui lòng thử lại.');

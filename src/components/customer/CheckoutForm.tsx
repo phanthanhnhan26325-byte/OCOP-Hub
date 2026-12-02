@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getCommunesForProvince, getVietnameseAddressNames, vietnameseProvinces } from '@/modules/orders/vietnam-address';
+import { formatVnd } from '@/lib/money';
 
 export interface CheckoutAddressValues {
   receiverName: string;
@@ -32,8 +33,20 @@ export function CheckoutForm({ selectedCartItemIds, initialAddress }: CheckoutFo
   ));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ groups: { partnerName: string; items: { name: string; qty: number; total: number }[]; subtotal: number; shippingFee: number; total: number; freeShipping: boolean }[]; subtotal: number; shippingFee: number; total: number } | null>(null);
   const communes = useMemo(() => getCommunesForProvince(form.provinceCode), [form.provinceCode]);
   const selectedAddress = getVietnameseAddressNames(form.provinceCode, form.communeCode);
+  const hasValidAddress = Boolean(selectedAddress);
+
+  useEffect(() => {
+    if (!hasValidAddress) return;
+    const controller = new AbortController();
+    fetch('/api/checkout/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provinceCode: form.provinceCode, communeCode: form.communeCode, selectedCartItemIds }), signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => setPreview(data?.groups ? data : null))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [form.provinceCode, form.communeCode, hasValidAddress, selectedCartItemIds]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -135,6 +148,18 @@ export function CheckoutForm({ selectedCartItemIds, initialAddress }: CheckoutFo
           </label>
         </>
       )}
+
+      {preview && hasValidAddress && <section className="space-y-3 rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+        <h2 className="font-semibold">Tạm tính theo doanh nghiệp</h2>
+        {preview.groups.map(group => <div key={group.partnerName} className="rounded-lg bg-white p-3 text-sm">
+          <p className="font-medium">{group.partnerName}</p>
+          {group.items.map(item => <p key={`${item.name}-${item.qty}`} className="text-slate-600">{item.name} ×{item.qty} · {formatVnd(item.total)}</p>)}
+          <div className="mt-2 flex justify-between"><span>Tiền hàng</span><b>{formatVnd(group.subtotal)}</b></div>
+          <div className="flex justify-between"><span>Phí vận chuyển</span><b>{group.freeShipping ? 'Miễn phí' : formatVnd(group.shippingFee)}</b></div>
+          <div className="flex justify-between border-t pt-1"><span>Thành tiền</span><b>{formatVnd(group.total)}</b></div>
+        </div>)}
+        <div className="border-t border-emerald-200 pt-2 text-sm"><p>Tổng tiền hàng: <b>{formatVnd(preview.subtotal)}</b></p><p>Tổng phí vận chuyển: <b>{formatVnd(preview.shippingFee)}</b></p><p className="text-base">Cần thanh toán: <b>{formatVnd(preview.total)}</b></p></div>
+      </section>}
 
       <button disabled={submitting}
         className="w-full rounded-lg bg-emerald-600 py-3 font-medium text-white hover:bg-emerald-700 disabled:opacity-50">

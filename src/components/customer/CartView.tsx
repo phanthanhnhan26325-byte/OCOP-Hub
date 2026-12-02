@@ -215,10 +215,13 @@ export function CartView() {
                 );
               })}
               <div className="px-4 py-2 text-right text-sm text-slate-600">
-                Tiền hàng đã chọn: <b>{formatVnd(g.items.filter((item) => selectedIdSet.has(item.id)).reduce(
+                {(() => {
+                  const groupSubtotal = g.items.filter((item) => selectedIdSet.has(item.id)).reduce(
                   (total, item) => total + Number(item.product_variants?.price ?? item.products?.price ?? 0) * item.qty,
                   0,
-                ))}</b>
+                  );
+                  return <>{groupSubtotal > 300_000 && <span className="mr-3 text-emerald-700">Đủ điều kiện miễn phí vận chuyển</span>}Tiền hàng đã chọn: <b>{formatVnd(groupSubtotal)}</b></>;
+                })()}
               </div>
             </div>
           ))}

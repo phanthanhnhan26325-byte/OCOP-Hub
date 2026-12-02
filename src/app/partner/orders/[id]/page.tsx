@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 const steps = ['PENDING_ACCEPTANCE', 'ACCEPTED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'COMPLETED'];
 const actionCopy: Record<string, [string, string]> = {
   PENDING_ACCEPTANCE: ['Đơn hàng đang chờ phản hồi', 'Vui lòng kiểm tra thông tin và khả năng đáp ứng trước khi tiếp nhận.'],
-  ACCEPTED: ['Đơn hàng đã được tiếp nhận', 'Bắt đầu chuẩn bị sản phẩm để giao cho khách hàng.'],
+  ACCEPTED: ['Đơn hàng đã được tiếp nhận', 'Bắt đầu chuẩn bị sản phẩm để giao cho khách hàng. Nếu không thể đáp ứng, doanh nghiệp có thể từ chối đơn kèm lý do trước khi bắt đầu xử lý.'],
   PROCESSING: ['Đơn hàng đang được chuẩn bị', 'Khi bàn giao cho đơn vị vận chuyển, hãy cập nhật sang trạng thái đang giao.'],
   SHIPPED: ['Đơn hàng đang được giao', 'Xác nhận khách đã nhận hàng khi có thông tin giao hàng thành công.'],
   DELIVERED: ['Khách hàng đã nhận đơn', 'Khách hàng sẽ xác nhận hoàn thành hoặc gửi yêu cầu trả hàng; doanh nghiệp không thể tự xác nhận hoàn thành thay khách.'],

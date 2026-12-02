@@ -11,7 +11,6 @@ interface PartnerOption {
 export function FeeConfigForm({ partners }: { partners: PartnerOption[] }) {
   const [scope, setScope] = useState<'GLOBAL' | 'PARTNER'>('GLOBAL');
   const [partnerId, setPartnerId] = useState('');
-  const [type, setType] = useState<'PLATFORM_RATE' | 'SHIPPING'>('PLATFORM_RATE');
   const [value, setValue] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -26,7 +25,7 @@ export function FeeConfigForm({ partners }: { partners: PartnerOption[] }) {
         body: JSON.stringify({
           scope,
           ...(scope === 'PARTNER' ? { partnerId } : {}),
-          type,
+          type: 'PLATFORM_RATE',
           value: Number(value),
         }),
       });
@@ -59,16 +58,8 @@ export function FeeConfigForm({ partners }: { partners: PartnerOption[] }) {
           </select>
         </label>
       )}
-      <label className="text-sm">Loại phí
-        <select value={type} onChange={(event) => setType(event.target.value as 'PLATFORM_RATE' | 'SHIPPING')}
-          className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2">
-          <option value="PLATFORM_RATE">Phí nền tảng</option>
-          <option value="SHIPPING">Phí vận chuyển</option>
-        </select>
-      </label>
-      <label className="text-sm">{type === 'PLATFORM_RATE' ? 'Tỷ lệ (0–1, ví dụ 0.1 = 10%)' : 'Phí cố định (VND)'}
-        <input required type="number" step={type === 'PLATFORM_RATE' ? '0.001' : '1'} min="0"
-          max={type === 'PLATFORM_RATE' ? '1' : undefined} value={value}
+      <label className="text-sm">Tỷ lệ phí nền tảng (0–1, ví dụ 0.1 = 10%)
+        <input required type="number" step="0.001" min="0" max="1" value={value}
           onChange={(event) => setValue(event.target.value)}
           className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2" />
       </label>

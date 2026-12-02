@@ -119,7 +119,10 @@ export function CustomerOrderActions({
 
       {cancellation && (
         <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          <p className="font-medium">Đơn hàng đã hủy</p>
+          <p className="font-medium">
+            {currentStatus === 'REJECTED_BY_PARTNER' ? 'Doanh nghiệp đã từ chối đơn hàng' : 'Đơn hàng đã hủy'}
+          </p>
+          <p className="mt-1">Lý do: {cancellation.reason}</p>
           <p className="mt-1">{refundMessage(cancellation)}</p>
         </div>
       )}

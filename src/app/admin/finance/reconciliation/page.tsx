@@ -34,13 +34,13 @@ export default async function AdminFinanceReconciliationPage({
   const [{ data: statementData, error: statementError }, { data: partnerData, error: partnerError }, { data: requestData, error: requestError }] = await Promise.all([
     supabase
       .from('settlement_statements')
-      .select('id, partner_id, period_start, period_end, gross_amount, refund_amount, platform_fee, adjustments, net_payable, status, created_at, partner_profiles(business_name), payouts(amount), settlement_items(ref_type, amount, direction)')
+      .select('id, partner_id, period_start, period_end, gross_amount, refund_amount, shipping_amount, shipping_refund_amount, platform_fee, adjustments, net_payable, status, created_at, partner_profiles(business_name), payouts(amount), settlement_items(ref_type, amount, direction)')
       .order('period_start', { ascending: false })
       .limit(5000),
     supabase.from('partner_profiles').select('user_id, business_name, selling_status').eq('selling_status', 'APPROVED').order('business_name'),
     supabase
       .from('settlement_requests')
-      .select('id, status, requested_at, requested_amount, bank_name, account_holder, account_number, rejection_reason, proof_path, transfer_reference, settlement_statements(period_start, period_end, gross_amount, refund_amount, platform_fee, adjustments, net_payable), partner_profiles(business_name)')
+      .select('id, status, requested_at, requested_amount, bank_name, account_holder, account_number, rejection_reason, proof_path, transfer_reference, settlement_statements(period_start, period_end, gross_amount, refund_amount, shipping_amount, shipping_refund_amount, platform_fee, adjustments, net_payable), partner_profiles(business_name)')
       .order('requested_at', { ascending: false })
       .limit(100),
   ]);
@@ -81,6 +81,8 @@ export default async function AdminFinanceReconciliationPage({
     period_end: string;
     gross_amount: number | string;
     refund_amount: number | string;
+    shipping_amount: number | string;
+    shipping_refund_amount: number | string;
     platform_fee: number | string;
     adjustments: number | string;
     net_payable: number | string;
@@ -150,6 +152,7 @@ export default async function AdminFinanceReconciliationPage({
                 <th className="px-3 py-3">Doanh nghiệp</th>
                 <th className="px-3 py-3">Kỳ</th>
                 <th className="px-3 py-3">GMV đủ điều kiện</th>
+                <th className="px-3 py-3">Ship thu hộ</th>
                 <th className="px-3 py-3">Hoa hồng</th>
                 <th className="px-3 py-3">Điều chỉnh</th>
                 <th className="px-3 py-3">Recover</th>
@@ -174,6 +177,7 @@ export default async function AdminFinanceReconciliationPage({
                     <td className="px-3 py-3 font-medium">{relationRows(statement.partner_profiles)[0]?.business_name ?? 'Doanh nghiệp'}</td>
                     <td className="px-3 py-3 whitespace-nowrap">{statement.period_start.slice(0, 7)}</td>
                     <td className="px-3 py-3 whitespace-nowrap">{formatVnd(statement.gross_amount)}</td>
+                    <td className="px-3 py-3 whitespace-nowrap">{formatVnd(statement.shipping_amount)}<span className="block text-xs text-slate-400">Hoàn {formatVnd(statement.shipping_refund_amount)}</span></td>
                     <td className="px-3 py-3 whitespace-nowrap">{formatVnd(statement.platform_fee)}</td>
                     <td className="px-3 py-3 whitespace-nowrap">{formatVnd(adjustments)}</td>
                     <td className="px-3 py-3 whitespace-nowrap">{formatVnd(recoveries)}</td>

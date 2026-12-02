@@ -6,7 +6,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 
 const allowed: Record<string, string[]> = {
   PENDING_ACCEPTANCE: ['ACCEPTED', 'REJECTED_BY_PARTNER'],
-  ACCEPTED: ['PROCESSING'],
+  ACCEPTED: ['PROCESSING', 'REJECTED_BY_PARTNER'],
   PROCESSING: ['SHIPPED'],
   SHIPPED: ['DELIVERED'],
 };
@@ -52,9 +52,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       );
     }
 
+    const admin = supabaseAdmin();
+    if (body.data.toStatus === 'REJECTED_BY_PARTNER') {
+      const { data, error } = await admin.rpc('partner_reject_order', {
+        p_partner: user.id,
+        p_order: id,
+        p_reason: body.data.reason ?? '',
+      });
+      if (error) throw new Error(error.message);
+      return NextResponse.json(data);
+    }
+
     // RLS only grants partners SELECT on orders. Authorize above with the
     // session client, then keep ownership and prior-state checks on the write.
-    const admin = supabaseAdmin();
     const { data: updated, error } = await admin.from('orders')
       .update({ status: body.data.toStatus, updated_at: new Date().toISOString() })
       .eq('id', id)

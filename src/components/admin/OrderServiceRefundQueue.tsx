@@ -9,6 +9,7 @@ interface PendingOrderRefund {
   orderCode: string;
   partnerName: string;
   requestType: 'CANCELLATION' | 'RETURN';
+  source: 'CUSTOMER_CANCELLATION' | 'PARTNER_REJECTION';
   reason: string;
   refundAmount: number | string;
   paymentStatus: string;
@@ -53,10 +54,15 @@ export function OrderServiceRefundQueue({ requests }: { requests: PendingOrderRe
       <div className="mt-4 space-y-3">
         {requests.map(request => {
           const canRecord = ['PAID', 'PARTIALLY_REFUNDED'].includes(request.paymentStatus) && request.syncStatus === 'SYNCED';
+          const requestLabel = request.requestType === 'RETURN'
+            ? 'Trả hàng'
+            : request.source === 'PARTNER_REJECTION'
+              ? 'Doanh nghiệp từ chối'
+              : 'Khách hủy';
           return (
             <article key={request.id} className="rounded-lg border border-slate-200 p-4">
               <div className="flex flex-wrap justify-between gap-2 text-sm">
-                <p className="font-medium">{request.orderCode} · {request.partnerName} · {request.requestType === 'RETURN' ? 'Trả hàng' : 'Hủy đơn'}</p>
+                <p className="font-medium">{request.orderCode} · {request.partnerName} · {requestLabel}</p>
                 <p className="font-semibold text-amber-800">{formatVnd(request.refundAmount)}</p>
               </div>
               <p className="mt-2 text-sm text-slate-600">{request.reason}</p>

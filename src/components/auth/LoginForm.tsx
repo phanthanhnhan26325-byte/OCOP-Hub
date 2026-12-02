@@ -44,6 +44,9 @@ export function LoginForm() {
       <button disabled={pending} className="w-full rounded-lg bg-emerald-600 py-3 font-medium text-white hover:bg-emerald-700 disabled:opacity-50">
         {pending ? 'Đang đăng nhập...' : 'Đăng nhập'}
       </button>
+      <p className="text-right text-sm">
+        <Link href="/forgot-password" className="text-emerald-700 hover:underline">Quên mật khẩu?</Link>
+      </p>
       <p className="text-center text-sm text-slate-500">
         Chưa có tài khoản? <Link href="/register" className="text-emerald-700 hover:underline">Đăng ký</Link>
       </p>

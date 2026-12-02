@@ -35,7 +35,7 @@ export default async function AdminRefundsPage() {
       ? supabase.from('payments').select('id, status, business_sync_status').in('id', paymentIds)
       : Promise.resolve({ data: [], error: null }),
     orderIds.length
-      ? supabase.from('orders').select('id, code').in('id', orderIds)
+      ? supabase.from('orders').select('id, code, status').in('id', orderIds)
       : Promise.resolve({ data: [], error: null }),
     partnerIds.length
       ? supabase.from('partner_profiles').select('user_id, business_name').in('user_id', partnerIds)
@@ -52,6 +52,10 @@ export default async function AdminRefundsPage() {
     orderCode: orderById.get(request.order_id)?.code ?? request.order_id,
     partnerName: partnerById.get(request.partner_id)?.business_name ?? 'Doanh nghiệp',
     requestType: request.request_type as 'CANCELLATION' | 'RETURN',
+    source: request.request_type === 'CANCELLATION'
+      && orderById.get(request.order_id)?.status === 'REJECTED_BY_PARTNER'
+      ? 'PARTNER_REJECTION' as const
+      : 'CUSTOMER_CANCELLATION' as const,
     reason: request.reason,
     refundAmount: request.refund_amount,
     paymentStatus: paymentById.get(request.payment_id ?? '')?.status ?? 'UNKNOWN',
