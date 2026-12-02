@@ -1,19 +1,6 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/shared/SiteHeader";
-
-const beVietnamPro = Be_Vietnam_Pro({
-  variable: "--font-be-vietnam-pro",
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin", "vietnamese"],
-});
-
-const playfairDisplay = Playfair_Display({
-  variable: "--font-playfair-display",
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin", "vietnamese"],
-});
 
 export const metadata: Metadata = {
   title: "OCOP Hub — Sản phẩm OCOP & Workshop",
@@ -22,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className={`${beVietnamPro.variable} ${playfairDisplay.variable} h-full antialiased`}>
+    <html lang="vi" data-scroll-behavior="smooth" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         <SiteHeader />
         <main className="flex-1">{children}</main>

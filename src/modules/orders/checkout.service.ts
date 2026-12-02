@@ -115,7 +115,7 @@ export async function checkout(input: z.infer<typeof checkoutInputSchema>): Prom
     amount: Number(total),
   });
 
-  const provider = await (await import('@/modules/payments/providers')).getProvider(payment.provider ?? 'mock');
+  const provider = await (await import('@/modules/payments/providers')).getProvider(payment.provider ?? 'sepay');
   const created = await provider.create({
     paymentId: payment.id,
     amount: Number(total),

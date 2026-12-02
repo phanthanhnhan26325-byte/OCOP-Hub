@@ -13,7 +13,7 @@ const customerId = '00000000-0000-4000-8000-000000000002';
 
 function setup(options = {}) {
   const calls = [];
-  const module = { exports: {} };
+  const testModule = { exports: {} };
   const modules = {
     'next/server': { NextResponse: { json: (body, init) => Response.json(body, init) } },
     zod: require('zod'),
@@ -36,8 +36,8 @@ function setup(options = {}) {
     },
   };
   vm.runInNewContext(compiled, {
-    module,
-    exports: module.exports,
+    module: testModule,
+    exports: testModule.exports,
     require: name => {
       if (!(name in modules)) throw new Error(`Unexpected import: ${name}`);
       return modules[name];
@@ -46,7 +46,7 @@ function setup(options = {}) {
   return {
     calls,
     async post(id = orderId, body = { action: 'COMPLETE' }) {
-      return module.exports.POST({ json: async () => body }, { params: Promise.resolve({ id }) });
+      return testModule.exports.POST({ json: async () => body }, { params: Promise.resolve({ id }) });
     },
   };
 }

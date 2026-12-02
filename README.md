@@ -7,7 +7,7 @@ Nền tảng thương mại điện tử đa nhà bán (multi-vendor) cho sản 
 - **Frontend/Backend:** Next.js (App Router) + TypeScript + Tailwind CSS
 - **Database:** PostgreSQL (Supabase) + Row Level Security
 - **Auth:** Supabase Auth (cookie-based SSR)
-- **Payment:** Module abstraction (`PaymentProvider`) — tích hợp thanh toán SePay trực tiếp kèm IPN/webhook; mock sandbox vẫn được giữ cho môi trường thử nghiệm
+- **Payment:** Module abstraction (`PaymentProvider`) — hiện chỉ cấu hình mock sandbox; chưa kết nối cổng thanh toán thật
 
 ## Setup
 
@@ -16,7 +16,7 @@ Nền tảng thương mại điện tử đa nhà bán (multi-vendor) cho sản 
 ```bash
 cp .env.example .env.local
 # điền NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
-# PAYMENT_WEBHOOK_SECRET: chuỗi ngẫu nhiên dài
+# SEPAY_MERCHANT_ID và SEPAY_SECRET_KEY: lấy từ cấu hình cổng thanh toán SePay
 ```
 
 Để cấu hình thanh toán SePay, đặt `PAYMENT_PROVIDER=sepay`, `SEPAY_ENV=production`, `SEPAY_MERCHANT_ID` và `SEPAY_SECRET_KEY` trong `.env.local` hoặc biến môi trường của máy chủ. Cấu hình IPN trên SePay trỏ đến `https://<domain>/api/payments/webhook/sepay`, chọn xác thực Secret Key và đặt giá trị đó vào `SEPAY_IPN_SECRET` (tách biệt với `SEPAY_SECRET_KEY` dùng cho checkout). Không đưa các khóa bí mật lên client hoặc commit vào Git. Hệ thống chỉ tự xác nhận sau khi IPN hợp lệ, trạng thái giao dịch thành công, mã hóa đơn khớp và số tiền được đối chiếu; không tin frontend redirect.
@@ -185,7 +185,7 @@ Mức hoàn thành của từng chức năng cần được xác nhận theo k�
 ## Cấu trúc
 
 ```
-src/app          — route groups: customer (mặc định), /partner, /admin, /pay/mock
+src/app          — route groups: customer (mặc định), /partner, /admin, /pay/sepay
 src/modules      — nghiệp vụ: auth, orders, payments, ...
 src/lib         — env, supabase clients, rbac, errors
 src/components   — UI theo khu vực
